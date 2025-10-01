@@ -1,0 +1,21 @@
+services:
+  pfu:
+    restart: unless-stopped
+    image: web-pfu
+    build: source/
+    container_name: pfu
+    ports:
+      - 21007:21007
+
+    networks:
+      - custom_pfu
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 3GB
+
+networks:
+  custom_pfu:
+    driver: bridge
+    name: "web-pfu"

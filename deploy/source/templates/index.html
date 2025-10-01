@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Пенсійний фонд України - Портал електронних послуг</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1>Пенсійний фонд України</h1>
+                    <p class="subtitle">Портал електронних послуг</p>
+                </div>
+                <div class="col-md-4 text-right">
+                    <div class="logo-container">
+                        <img src="{{ url_for('static', filename='../static/img/pf.png') }}" alt="Пенсійний фонд України" class="logo-img">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="form-container mx-auto">
+            <h3 class="form-title">Пошук інформації про пенсійні послуги</h3>
+            <form id="myForm">
+                <div class="form-group">
+                    <label for="serviceType">Тип послуги:</label>
+                    <select class="form-control" id="serviceType" name="serviceType" required onchange="toggleCodeInput()">
+                        <option value="">-- Оберіть тип послуги --</option>
+                        <option value="pension">Призначення пенсії</option>
+                        <option value="recalculation">Перерахунок пенсії</option>
+                        <option value="certificate">Отримання довідки</option>
+                        <option value="consultation">Консультація</option>
+                        <option value="other">Інша послуга</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" id="codeInputGroup" style="display: none;">
+                    <label for="inputData">Код пенсійної послуги:</label>
+                    <input type="text" class="form-control" id="inputData" name="inputData" placeholder="Введіть код послуги">
+                    <small class="form-text text-muted">Наприклад: ПЕН-001, ДОВ-045, КОН-301</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="outputData">Результат пошуку:</label>
+                    <div class="result-container">
+                        <p id="outputData" class="result-text">Оберіть тип послуги для початку роботи</p>
+                    </div>
+                </div>
+                
+                <button type="button" class="btn btn-primary btn-block" id="submitBtn" onclick="sendData()" disabled>Надіслати запит</button>
+            </form>
+            
+            <div class="additional-info mt-4">
+                <h5>Корисна інформація:</h5>
+                <ul>
+                    <li>Для отримання пенсії необхідно мати достатній страховий стаж</li>
+                    <li>Електронні послуги доступні цілодобово</li>
+                    <li>У разі питань звертайтеся за телефоном: 0-800-50-30-25</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <p>© 2025 Пенсійний фонд України. Всі права захищені.</p>
+                </div>
+                <div class="col-md-6 text-right">
+                    <p>Контакти: info@pfu.gov.ua</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        function toggleCodeInput() {
+            const serviceType = document.getElementById('serviceType').value;
+            const codeInputGroup = document.getElementById('codeInputGroup');
+            const submitBtn = document.getElementById('submitBtn');
+            const outputData = document.getElementById('outputData');
+            
+            if (serviceType) {
+                codeInputGroup.style.display = 'block';
+                submitBtn.disabled = false;
+                outputData.innerText = 'Введіть код послуги та натисніть "Надіслати запит"';
+            } else {
+                codeInputGroup.style.display = 'none';
+                submitBtn.disabled = true;
+                outputData.innerText = 'Оберіть тип послуги для початку роботи';
+            }
+        }
+
+        function setText(text) {
+            document.getElementById("outputData").innerHTML = text;
+        }
+        
+        function sendData() {
+            const serviceType = document.getElementById('serviceType').value;
+            let code = document.getElementById("inputData").value;
+            
+            if (!serviceType) {
+                setText("Будь ласка, оберіть тип послуги");
+                return;
+            }
+            
+            if (!code) {
+                setText("Будь ласка, введіть код послуги");
+                return;
+            }
+            
+            fetch('/submit_data', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({code})
+            }).then(response => {
+                if (response.status !== 200) {
+                    setText("Помилка: код '" + code + "' не знайдено");
+                    throw new Error(response.statusText);
+                } else {
+                    return response.json();
+                }
+            }).then(data => {
+                setText("<strong>" + data.name + "</strong>");
+            }).catch(err => {
+                setText("Сталася помилка: " + err.message);
+            });
+        }
+        
+        document.getElementById("inputData").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                sendData();
+            }
+        });
+    </script>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.2/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+</body>
+</html>
